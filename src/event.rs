@@ -65,6 +65,8 @@ impl EventHandler {
         let (sender, receiver) = mpsc::unbounded_channel();
         let actor = EventTask::new(sender.clone());
         tokio::spawn(async { actor.run().await });
+        let control_sender = sender.clone();
+        std::thread::spawn(move || control_listener(control_sender));
         Self { sender, receiver }
     }
 
@@ -138,3 +140,36 @@ impl EventTask {
         let _ = self.sender.send(event);
     }
 }
+
+#[cfg(unix)]
+fn control_listener(sender: mpsc::UnboundedSender<Event>) {
+    use std::io::{BufRead, BufReader};
+    use std::os::unix::net::UnixListener;
+    use std::path::PathBuf;
+
+    let Ok(runtime) = std::env::var("XDG_RUNTIME_DIR") else {
+        return;
+    };
+    let path = PathBuf::from(runtime).join("crateful.sock");
+    let _ = std::fs::remove_file(&path);
+    let Ok(listener) = UnixListener::bind(path) else {
+        return;
+    };
+
+    for connection in listener.incoming().flatten() {
+        let mut command = String::new();
+        if BufReader::new(connection).read_line(&mut command).is_err() {
+            continue;
+        }
+        let event = match command.trim() {
+            "previous" => AppEvent::SaveTrack(SavePath::G),
+            "play-pause" => AppEvent::Pause,
+            "next" => AppEvent::DeleteTrack,
+            _ => continue,
+        };
+        let _ = sender.send(Event::App(event));
+    }
+}
+
+#[cfg(not(unix))]
+fn control_listener(_sender: mpsc::UnboundedSender<Event>) {}
