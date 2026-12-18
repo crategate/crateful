@@ -38,6 +38,9 @@ Using your terminal, navigate to your downloads folder. (use the command "cd Dow
 
 Linux (& Mac) users: run the command "chmod +x crateful" (or "chmod +x crateful-mac"). Then "./crateful" ("./crateful-mac") will start the TUI.
 
+## New: Passive-Use Feature!
+Now you can control Crateful with global F7(saves to "g" assigned folder), F8(plays/pauses), and F9(delete) keys!
+So you can keep it in another workspace offscreen and sort your music while you work on something else.
 
 ### Developer Installation
 Clone this repository. You also need to <a href="https://doc.rust-lang.org/cargo/getting-started/installation.html">install Rust & Cargo</a>. Run Cargo build --release to build the released version. In the project folder, the file /target/release/crateful can be moved & ran wherever you like. (just use the command "./crateful" to run it if you're in that directory)
